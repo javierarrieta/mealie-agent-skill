@@ -33,8 +33,8 @@ POST /households/shopping/lists/{list_id}/recipe/{recipe_id}
   (structured `RecipeIngredient-Input` objects) in the same body.
 - 200 returns the updated list **with all items** — read `listItems` from the
   response to confirm what landed.
-- Remove a recipe's items again:
-  `POST /households/shopping/lists/{list_id}/recipe/{recipe_id}/delete`.
+- Remove a recipe's items again (destructive POST; `--yes` required):
+  `scripts/mealie.sh post /api/households/shopping/lists/{list_id}/recipe/{recipe_id}/delete --yes`.
 
 So "build the week's groceries" is: read the meal-plan range → for each linked
 recipe, one POST to the bridge → report the resulting list.
@@ -70,5 +70,5 @@ Create shape (`ShoppingListItemCreate`):
   simpler, but not linkable and not mergeable with recipe ingredients.
 - `labelId` references a shopping-list label (aisle/zone); `labelSettings` on the
   list define the palette. Optional.
-- Checking something off in the shop = `PUT` the item with `{"checked": true}`
-  (send the full item; updates replace).
+- Checking something off in the shop = `GET` the item, set `checked` to `true`,
+  then `PUT` the complete item back (updates replace).

@@ -1,6 +1,7 @@
 # Recipes
 
-All paths below are relative to `$MEALIE_URL/api`. Verified against Mealie v3.33.0.
+All paths below are relative to `$MEALIE_URL/api` (the script accepts them with or
+without the `/api` prefix). Verified against Mealie v3.33.0.
 
 ## Find and read
 
@@ -50,6 +51,8 @@ POST /recipes/create/html-or-json
 or a complete Mealie recipe export (the API's own `RecipeOut` JSON imports with
 full structure). Use this when you fetched and cleaned the page yourself, or when
 generating a recipe from structured data. 201 returns the new recipe's slug (JSON string).
+For large pages, put the request JSON in a file and pass `@payload.json` to
+`scripts/mealie.sh post` (passed by file reference, not loaded into argv).
 
 ### 3. With Mealie's built-in AI
 
@@ -69,9 +72,14 @@ models included. If the group has no provider, this 422s — configure it in the
 UI first; there is no env var for it. This is Mealie doing the AI work itself;
 you do not need your own model for it.
 
+Through the script: `scripts/mealie.sh upload /api/recipes/create/ai content='…' images=@photo.jpg`.
+`field=@file` uploads a file; `field=@@literal` sends literal `@literal`.
+
 ### 4. From a ZIP archive
 
-`POST /recipes/create/zip` (multipart upload).
+`POST /recipes/create/zip` (multipart upload). The multipart field is `archive`
+(per Mealie's OpenAPI schema at `$MEALIE_URL/openapi.json`):
+`scripts/mealie.sh upload /api/recipes/create/zip archive=@archive.zip`.
 
 ## Update
 
@@ -86,7 +94,9 @@ recipe to end up with. `PUT` is the full-object variant.
 
 ## Images and assets
 
-- `POST /recipes/{slug}/image` — upload an image (multipart).
+- `POST /recipes/{slug}/image` — upload an image (multipart) via
+  `scripts/mealie.sh upload /api/recipes/{slug}/image image=@photo.jpg`.
 - `POST /recipes/{slug}/assets/url` — attach a file by URL.
 - `GET /media/recipes/{recipe_id}/images/{file_name}` — fetch stored media
-  (note: this one is keyed by recipe **uuid**, not slug).
+  (note: keyed by recipe **uuid**, not slug); use
+  `scripts/mealie.sh download /api/media/recipes/{recipe_id}/images/{file_name} out.jpg`.
