@@ -49,3 +49,7 @@ than merging.
 Distilled from Mealie v3.33.0. If an endpoint 404s after an upgrade, fetch
 `$MEALIE_URL/openapi.json` and re-check the path before assuming it is gone —
 `references/api.md` says the same.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
