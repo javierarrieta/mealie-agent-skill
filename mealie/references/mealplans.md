@@ -57,8 +57,10 @@ not its slug** — resolve it with `GET /recipes/{slug}` first.
 ## Update and delete
 
 - `PUT /households/mealplans/{id}` — full `PlanEntryUpdate` body; same fields as
-  create plus `position`. Send the complete entry.
-- `DELETE /households/mealplans/{id}` — removes that one entry. No undo.
+  create plus `position`. Send the full editable body: GET the entry, then copy/edit
+  its editable fields (not `id` or the nested `recipe` object) and
+  `scripts/mealie.sh put /api/households/mealplans/{id} @entry.json`.
+- `DELETE /households/mealplans/{id}` — removes that one entry. No undo; pass `--yes`.
 - `PUT /households/mealplans/reorder` — body is an **array** of entries with their
   new `position`s; only needed for same-day ordering.
 

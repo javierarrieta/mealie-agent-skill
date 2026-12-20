@@ -11,16 +11,21 @@ live instance immediately and Mealie has no undo.**
 
 ## Setup
 
-The script needs two values, from the environment or a `.mealie.env` file in the
-working directory (mode 600, git-ignored — never commit it, never print it):
+The script needs two values, from the environment or an env file in the working
+directory (`$MEALIE_ENV`, then `.mealie.env`, then `.env`; mode 600, git-ignored
+— never commit it, never print it). Only documented `MEALIE_*` keys (URL, token
+aliases, timeout) are read from the file:
 
 ```sh
 MEALIE_URL=https://meals.example.org     # base URL, no trailing slash
 MEALIE_TOKEN=<token>                     # Mealie → Profile → API Tokens
+MEALIE_TIMEOUT=120                       # optional, seconds (default 120)
 ```
 
 `MEALIE_BASE_URL`, `MEALIE_API_TOKEN` and `MEALIE_API_KEY` are accepted as aliases.
-Environment variables win over the file. Verify the token works:
+Environment variables win over the file across the whole alias group. Run the
+script from this skill directory (or by absolute path); the env file is read from
+the current working directory. Verify the token works:
 
 ```sh
 scripts/mealie.sh check
@@ -29,17 +34,25 @@ scripts/mealie.sh check
 ## Using the script
 
 ```sh
-scripts/mealie.sh get    '/api/recipes?search=pasta&perPage=10'
-scripts/mealie.sh post   /api/recipes/create/url '{"url":"https://example.org/recipe"}'
-scripts/mealie.sh post   /api/recipes/create/html-or-json @recipe.json
-scripts/mealie.sh patch  /api/recipes/my-slug @patch.json
-scripts/mealie.sh put    /api/households/mealplans/42 '{"date":"2026-12-22","entryType":"dinner","title":"Pasta"}'
-scripts/mealie.sh delete /api/households/mealplans/42 --yes
+scripts/mealie.sh get      '/api/recipes?search=pasta&perPage=10'
+scripts/mealie.sh post     /api/recipes/create/url '{"url":"https://example.org/recipe"}'
+scripts/mealie.sh post     /api/recipes/create/html-or-json @recipe.json
+scripts/mealie.sh patch    /api/recipes/my-slug @patch.json
+scripts/mealie.sh get      /api/households/mealplans/42
+scripts/mealie.sh put      /api/households/mealplans/42 @entry.json  # full editable body
+scripts/mealie.sh delete   /api/households/mealplans/42 --yes
+scripts/mealie.sh upload   /api/recipes/create/ai content='…' images=@photo.jpg
+scripts/mealie.sh download /api/media/recipes/<uuid>/images/<file> pizza.jpg
 ```
 
-Bodies are inline JSON or `@file.json`. Quote paths containing `?` or `&`.
-Output is pretty-printed JSON on stdout; HTTP >= 400 exits non-zero with the error
-body on stderr. `delete` refuses to run without `--yes`.
+Paths are relative to `/api`: `/recipes` and `/api/recipes` both work. Bodies are
+inline JSON or `@file.json` (passed to curl by file reference, not through argv,
+so large imports are fine); quote paths containing `?` or `&`. Output is
+pretty-printed JSON on stdout; any non-2xx status (including redirects) exits
+non-zero with the error body on stderr. `delete` and destructive `POST .../delete`
+require `--yes`. `upload` sends multipart/form-data (`field=@file` uploads a file;
+`field=@@literal` sends literal `@literal`); `download` writes raw bytes to a file.
+Set `MEALIE_TIMEOUT` (seconds, default 120; environment or env file) for long imports.
 
 ## Route to the reference you need
 
@@ -54,9 +67,10 @@ Read only the file for the task at hand:
 
 ## Safety rules
 
-- **Read before write.** Fetch the current object, show the user what will change,
-  then write. For a week of meal plans, list the proposed menu and get agreement
-  before creating entries.
+- **Read before write.** Updates/deletes: fetch the current object, show the user
+  what will change, then write. Creates/imports also land immediately — show the
+  proposed payload first. For a week of meal plans, list the proposed menu and get
+  agreement before creating entries.
 - **Deletes need explicit confirmation naming the object**, then `--yes`. Never
   delete a recipe unless the user asked for that recipe by name.
 - **Updates replace, they do not merge.** `PATCH`/`PUT` on a recipe overwrites

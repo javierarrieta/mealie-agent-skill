@@ -1,4 +1,11 @@
-# Credentials — never commit these. The skill reads .mealie.env (or .env)
-# from the working directory; both stay out of git.
+# Credentials — never commit these. The skill reads .mealie.env or .env
+# (or the file named by MEALIE_ENV) from the working directory; keep them out of git.
 .mealie.env
+.mealie.env.*
 .env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+*.token
