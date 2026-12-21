@@ -144,6 +144,56 @@ recipe to end up with. `PUT` is the full-object variant.
   (verified: 63/102 imported recipes affected, Dec 2026). After import, GET
   the recipe and PATCH `recipeInstructions` with `summary: ""` — or send
   instruction objects with an explicit empty summary.
+## Structuring ingredients (shopping-list quality)
+
+Blob ingredients (see pitfall below) can be structured with Mealie's own NLP
+parser plus human/agent review — verified live against a family instance,
+Dec 2026:
+
+```
+POST /api/parser/ingredients   {"parser": "nlp", "ingredients": ["3 carrots, chopped (las hago antes al vapor)", ...]}
+```
+
+Returns `ParsedIngredient[]`: `{input, confidence{average,...}, ingredient}` —
+quantity/unit/food/note split, annotations preserved in `note`, ~0.99 confidence
+on clean lines. `parser` also accepts `brute` and `openai`. **Always review
+the output**: the parser fuzzy-matches foods against the library and can pick
+the wrong one ("diced tomatoes" → library food "Dried Tomatoes"), drops
+"or X" alternatives, and mangles non-standard patterns ("750grs" with no
+space, "X : cantidad" worksheet lines, quantity words like "few").
+
+### Ingredient input schema (verified empirically, v3.33.x-generation)
+
+| Field | Behaviour on `PATCH /api/recipes/{slug}` |
+|---|---|
+| `quantity` | number or `null` — both fine |
+| `note` | plain string, preserved |
+| `display` | **discarded on input** — auto-computed from quantity+unit+food+note; do not rely on it to preserve original text |
+| `food` / `unit` | **only as `{id, name}` of an EXISTING library entry.** Name-only (`{"name": …}` or plain string) → server 500 `ValueError` (match-or-create path is broken). Missing `name` with an `id` → 422. |
+| extra keys (`title`, `originalText`, `substitutions`, `referenceId`) | silently dropped |
+
+Library endpoints: `GET /api/foods` and `GET /api/units` are readable;
+**creating** entries (`POST /api/foods`, `POST /api/units`) is admin-only —
+a member token gets 403. A fresh instance may have an almost empty unit
+library (this one had 3: Unit/Can/Slice). So full structuring requires
+pre-creating the food/unit library with an admin token first, then
+referencing entries by `{id, name}`.
+
+### Map-based workflow (control + safety)
+
+1. Collect every ingredient blob (paginated recipe sweep), dedupe.
+2. Parse uniques via `/api/parser/ingredients` (nlp).
+3. Review + override into a **map file** (original → quantity/unit/food/note +
+   confidence + flags) — human-checkable before anything is written; compound
+   lines ("salt and pepper"), junk lines and instruction-lines get flagged,
+   never silently restructured.
+4. (Admin step) create missing food/unit library entries from the map.
+5. Apply per recipe: back up, PATCH the full `recipeIngredient` array with
+   `{id, name}` references, re-read and verify.
+6. Verify shopping-list rendering with a throwaway list, then delete it.
+
+Never strip family annotations — move them to `note` verbatim.
+
 - **String-imported ingredients become shopping-list blobs.** Importing
   `recipeIngredient` as plain strings stores each line whole in `note`/`display`
   with `quantity: 0` and `food: null`. Adding the recipe to a shopping list

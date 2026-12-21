@@ -87,3 +87,7 @@ pilot was reviewed recipe-by-recipe before the full run.
   the family's comments as notes.
 - Keep each recipe in its original language; Mealie has no per-recipe language
   field (see `references/recipes.md`).
+
+## Ingredient structuring (optional, post-import)
+
+Blob ingredients from string imports work in shopping lists but stay verbose and never merge across recipes. Structure them with the Mealie NLP parser + review workflow documented in `references/recipes.md` ("Structuring ingredients"). Requires admin access to pre-create the food/unit library.
