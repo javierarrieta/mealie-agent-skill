@@ -144,6 +144,20 @@ recipe to end up with. `PUT` is the full-object variant.
   (verified: 63/102 imported recipes affected, Dec 2026). After import, GET
   the recipe and PATCH `recipeInstructions` with `summary: ""` — or send
   instruction objects with an explicit empty summary.
+- **String-imported ingredients become shopping-list blobs.** Importing
+  `recipeIngredient` as plain strings stores each line whole in `note`/`display`
+  with `quantity: 0` and `food: null`. Adding the recipe to a shopping list
+  still works — one checkable item per ingredient — but every line shows the
+  full text (family annotations ride along) and nothing merges across recipes
+  (verified live, Dec 2026: 19/19 cottage-pie items landed as full-text
+  blobs). Mealie's native format is `quantity` + a `unit` object from the unit
+  library + a `food` label + `note` for annotations; the library is
+  admin-only (`GET /api/admin/units`), but inline `{"name": "…"}` objects
+  match-or-create (verified for shopping items). Options: Mealie's AI
+  ingredient parser (needs an AI provider — an OpenAI-compatible LAN endpoint
+  works), or a deterministic pass splitting leading quantity/unit and trailing
+  parenthetical annotations into `note`. Never strip the family annotations —
+  they are the point; move them to `note`, don't delete them.
 - **Step titles must be a few descriptive words** (a section label from the
   source doc, e.g. "Preparamos el frosting", "Air Fry: 200º") — never the
   full step text and never sequence numbers ("Step 1", "Step 2"): Mealie
