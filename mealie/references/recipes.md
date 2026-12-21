@@ -253,6 +253,15 @@ Never strip family annotations — move them to `note` verbatim.
   recipe against its source, and only then run the full batch. Dedupe by
   normalized name (alphanumeric-only compare), `--dry-run` first, keep a
   per-file report, and use ≤4 parallel workers.
+- **Renaming a recipe regenerates its slug and breaks old links.** PATCHing
+  `name` makes Mealie re-derive the slug from the new name (verified Dec 2026:
+  "TARTA CON SQUASH Y PECANS" → "Tart with Squash and Pecans" moved the recipe
+  from `/g/home/r/tarta-con-squash-y-pecans` to
+  `/g/home/r/tart-with-squash-and-pecans`; the old URL 404s, and a direct
+  `PATCH {slug: ...}` is ignored — the slug always follows the name). Before
+  translating or renaming a title, warn the user the link will change, or get
+  explicit ok for the new URL. This also applies to the single-language policy
+  above: translating a Spanish title to English changes the recipe's URL.
 
 ## Images and assets
 
