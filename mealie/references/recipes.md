@@ -192,8 +192,11 @@ referencing entries by `{id, name}`.
    (verified Dec 2026: 116 foods + 16 units created, 0 failures;
    member-only tokens get 403 on POST /api/foods and /api/units).
 5. Treat flagged lines by source-doc context, never silently:
-   - serving suggestions / time markers / book refs -> recipe note
-     (verbatim) and drop from ingredients;
+   - serving suggestions ("Servir con: X, Y, Z") -> recipe note
+     (verbatim) AND add each named item as an ingredient line (no
+     quantity, note "to serve") so garnishes reach the shopping list;
+   - time markers / book refs -> recipe note (verbatim) and drop from
+     ingredients;
    - compound real-ingredient lines ("salt and pepper, to taste")
      -> split into individual ingredients, details into `note`;
    - source typos/artifacts (stray single letters before a title)
