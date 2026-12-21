@@ -191,6 +191,16 @@ referencing entries by `{id, name}`.
    requires `group data management` permission on the API user
    (verified Dec 2026: 116 foods + 16 units created, 0 failures;
    member-only tokens get 403 on POST /api/foods and /api/units).
+5. Treat flagged lines by source-doc context, never silently:
+   - serving suggestions / time markers / book refs -> recipe note
+     (verbatim) and drop from ingredients;
+   - compound real-ingredient lines ("salt and pepper, to taste")
+     -> split into individual ingredients, details into `note`;
+   - source typos/artifacts (stray single letters before a title)
+     -> drop;
+   - worksheet-style main-ingredient lines ("Pork : 2 stuffed
+     (Irish Hampshire…, en SuperValu)") -> structure the ingredient,
+     product/brand detail into `note`.
 5. Apply per recipe: back up, PATCH the full `recipeIngredient` array with
    `{id, name}` references, re-read and verify.
 6. Verify shopping-list rendering with a throwaway list, then delete it.
