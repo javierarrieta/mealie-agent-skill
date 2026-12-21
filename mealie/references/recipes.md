@@ -113,10 +113,21 @@ recipe to end up with. `PUT` is the full-object variant.
 
 ## Pitfalls (verified against v3.33.0, Dec 2026)
 
-- **Default: keep each recipe in its original language.** Mealie has no
-  multi-language-per-recipe support (no language field in RecipeOut). Import
-  Spanish docs in Spanish, English in English, etc. Never translate on import
-  unless explicitly asked.
+- **One language per recipe — the recipe's main language.** Family docs often
+  mix languages (an English recipe carrying Spanish family notes; a Spanish
+  recipe with an imported English step block). Keep each recipe in a single
+  language — its main one (the dominant language of the body). Translate
+  ingredient notes, family annotations, serving suggestions and stray steps
+  into that language so the whole recipe reads consistently (verified Dec 2026:
+  cottage-pie's Spanish notes → English, pork-chops' Spanish steps → English,
+  tarte-au-bleu's Spanish note → French). Guardrails:
+  - recipe-level text (notes, annotations, step text) is safe to translate;
+  - food labels are shared library entries — translate a label only when it is
+    used by a single recipe (e.g. "queso rallado" → "grated cheese"), and keep
+    product/brand names as written ("pork steak" = a specific SuperValu item);
+  - a genuinely mixed source (two overlapping recipe versions, product-name
+    labels inside a foreign-language recipe) is a judgement call — surface it
+    and ask rather than deleting or rewriting family content.
 
 - **JSON-LD/HTML import drops some fields.** `create/html-or-json` maps name,
   ingredients, instructions and description, but silently drops `notes`,
