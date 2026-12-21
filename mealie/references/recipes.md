@@ -187,7 +187,10 @@ referencing entries by `{id, name}`.
    confidence + flags) — human-checkable before anything is written; compound
    lines ("salt and pepper"), junk lines and instruction-lines get flagged,
    never silently restructured.
-4. (Admin step) create missing food/unit library entries from the map.
+4. (Admin step) create missing food/unit library entries from the map —
+   requires `group data management` permission on the API user
+   (verified Dec 2026: 116 foods + 16 units created, 0 failures;
+   member-only tokens get 403 on POST /api/foods and /api/units).
 5. Apply per recipe: back up, PATCH the full `recipeIngredient` array with
    `{id, name}` references, re-read and verify.
 6. Verify shopping-list rendering with a throwaway list, then delete it.
