@@ -137,6 +137,17 @@ recipe to end up with. `PUT` is the full-object variant.
   `{"durationSeconds": null, "id": null, "ingredientReferences": [],
   "noteReferences": [], "summary": null, "text": "<step>", "title": null}` —
   the two `*References` fields must be `[]`, sending `null` is a 422.
+- **The schema.org importer duplicates step text into `summary`.** Importing
+  `recipeInstructions` as plain strings makes Mealie store a copy (or a
+  paraphrase) of each step in the instruction's `summary`; the UI renders
+  `summary` as a heading above the text, so every step looks duplicated
+  (verified: 63/102 imported recipes affected, Dec 2026). After import, GET
+  the recipe and PATCH `recipeInstructions` with `summary: ""` — or send
+  instruction objects with an explicit empty summary.
+- **Step titles must be a few descriptive words** (a section label from the
+  source doc, e.g. "Preparamos el frosting", "Air Fry: 200º") — never the
+  full step text and never sequence numbers ("Step 1", "Step 2"): Mealie
+  numbers steps itself.
 - **`create/html-or-json` mangles marker-like instruction strings.** Sending
   `"STEP 6"` as an instruction made the importer duplicate and misnumber the
   whole instruction list. Strip `STEP N` / `PASO N` label lines at parse time;

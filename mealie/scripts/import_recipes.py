@@ -167,6 +167,32 @@ def existing_names():
         page += 1
     return names
 
+def clean_summaries(slug):
+    """The schema.org importer stuffs step text (or a paraphrase) into
+    instruction.summary; the UI renders summary as a heading above the text,
+    so every step looks duplicated. Clear summaries after import — they are
+    importer artifacts, not content. Step titles must be a few descriptive
+    words at most (section labels); never full step text, never "Step N"."""
+    try:
+        r = subprocess.run([MEALIE, 'get', f'/api/recipes/{slug}'],
+                           capture_output=True, text=True, cwd=SKILL, timeout=60)
+        rec = json.loads(r.stdout)
+        ins_list = rec.get('recipeInstructions') or []
+        if not any((i.get('summary') or '').strip() for i in ins_list):
+            return 'clean-ok'
+        new_list = [{'id': i.get('id'), 'title': (i.get('title') or ''), 'summary': '',
+                     'text': i.get('text') or '',
+                     'ingredientReferences': i.get('ingredientReferences') or [],
+                     'noteReferences': i.get('noteReferences') or [],
+                     'durationSeconds': i.get('durationSeconds')} for i in ins_list]
+        p = subprocess.run([MEALIE, 'patch', f'/api/recipes/{slug}',
+                            json.dumps({'recipeInstructions': new_list}, ensure_ascii=False)],
+                           capture_output=True, text=True, cwd=SKILL, timeout=60)
+        return 'clean-ok' if p.returncode == 0 else 'clean-failed'
+    except Exception:
+        return 'clean-skipped'
+
+
 def post_one(i, e, r):
     pf = f'{WS}/tmp_payload_{i}.json'
     with open(pf, 'w') as f:
@@ -194,8 +220,10 @@ def post_one(i, e, r):
                 linked = 'ok' if p2.returncode == 0 else f'failed: {(p2.stderr or p2.stdout).strip()[:80]}'
             except Exception as ex:
                 linked = f'failed: {ex}'
+        summary_clean = clean_summaries(slug)
         return {**e, 'outcome': 'imported', 'slug': slug, 'name': r['name'],
-                'n_ing': len(r['ingredients']), 'n_steps': len(r['steps']), 'source_link': linked}
+                'n_ing': len(r['ingredients']), 'n_steps': len(r['steps']),
+                'source_link': linked, 'summary_clean': summary_clean}
     return {**e, 'outcome': f'api-error: {out[:150]}', 'name': r['name']}
 
 def main():

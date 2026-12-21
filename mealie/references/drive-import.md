@@ -54,6 +54,10 @@ pilot was reviewed recipe-by-recipe before the full run.
      with a junk regex before importing.
    - **Header-less docs:** if no steps were found, the plain (non-bullet) lines
      after the ingredient block are the method.
+   - **Step titles:** only short descriptive labels lifted from the source
+     doc (e.g. "Preparamos el frosting", "La bonne température") — never the
+     step's full text, never a "Step N" sequence. The importer duplicates step
+     text into `summary`; `import_recipes.py` strips summaries after import.
    - **Dedupe** ingredients/steps/notes by alphanumeric-normalized comparison.
 5. **Import** with `scripts/import_recipes.py`:
 
