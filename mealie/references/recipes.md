@@ -81,6 +81,25 @@ Through the script: `scripts/mealie.sh upload /api/recipes/create/ai content='�
 (per Mealie's OpenAPI schema at `$MEALIE_URL/openapi.json`):
 `scripts/mealie.sh upload /api/recipes/create/zip archive=@archive.zip`.
 
+## Non-web sources (shared folders, documents, PDFs)
+
+A shared Drive folder, a PDF, or pasted text is not a web page — fetch and
+extract the content first (public Drive links without OAuth: see `references/drive-import.md`; PDF text:
+`ocr-and-documents` skill), then
+pick the import path:
+
+- **The document carries a source URL** (shared recipe docs are often clipped
+  from a blog) → prefer `POST /recipes/create/url` with that URL: cleanest
+  structure plus the original image. Probe with `test-scrape-url` first.
+- **No source URL** → structure the extracted text yourself as schema.org
+  JSON-LD and import via `POST /recipes/create/html-or-json` (`@payload.json`
+  for anything large).
+- **The user's copy has personal edits or notes** → import from the source URL,
+  then PATCH the notes in (send the full `notes` array — updates replace).
+- **Triage before promising anything**: mixed folders often contain link-only
+  notes, empty docs, and photos of handwritten worksheets. Classify what each
+  item actually is and agree the plan with the user before creating anything.
+
 ## Update
 
 `PATCH /recipes/{slug}` with the fields to change. **Arrays replace, not merge** —
@@ -91,6 +110,47 @@ recipe to end up with. `PUT` is the full-object variant.
 
 - `POST /recipes/{slug}/duplicate` → 201, the copy.
 - `DELETE /recipes/{slug}` — permanent, no undo. Confirm with the user by name first.
+
+## Pitfalls (verified against v3.33.0, Dec 2026)
+
+- **Default: keep each recipe in its original language.** Mealie has no
+  multi-language-per-recipe support (no language field in RecipeOut). Import
+  Spanish docs in Spanish, English in English, etc. Never translate on import
+  unless explicitly asked.
+
+- **JSON-LD/HTML import drops some fields.** `create/html-or-json` maps name,
+  ingredients, instructions and description, but silently drops `notes`,
+  `recipeYield` and `totalTime` — PATCH those afterwards if they matter.
+- **`notes` is a list of `{title, text}` objects** (not plain strings).
+  PATCH replaces the whole list:
+  `{"notes": [{"title": "Family notes", "text": "..."}]}`.
+- **Some sites block the scraper** (e.g. yupitsvegan.com → "recipe_scrapers
+  was unable to scrape this URL"). Fall back: fetch/extract the text yourself,
+  structure it as schema.org Recipe JSON-LD, and use `create/html-or-json`.
+- **Bulk imports from documents:** export Google Docs via
+  `https://docs.google.com/document/d/<id>/export?format=txt` (works
+  unauthenticated for public docs), PDFs via `uc?export=download`, then parse.
+- **PATCH content uses object lists, not strings** (verified v3.33.0).
+  `recipeIngredient` items: `{"quantity": 0.0, "unit": null, "food": null,
+  "note": "<text>", "display": "<text>", "title": null, "originalText": null,
+  "substitutions": [], "referenceId": "<uuid>"}`. `recipeInstruction` items:
+  `{"durationSeconds": null, "id": null, "ingredientReferences": [],
+  "noteReferences": [], "summary": null, "text": "<step>", "title": null}` —
+  the two `*References` fields must be `[]`, sending `null` is a 422.
+- **`create/html-or-json` mangles marker-like instruction strings.** Sending
+  `"STEP 6"` as an instruction made the importer duplicate and misnumber the
+  whole instruction list. Strip `STEP N` / `PASO N` label lines at parse time;
+  send only real step text.
+- **Repair workflow:** back up the recipe (GET → save JSON), re-parse the
+  source document, PATCH `recipeIngredient`/`recipeInstructions`/`notes` in the
+  object format above, then GET again and diff against the expected parse.
+- **Source-link convention:** after importing from a document, PATCH a note
+  `{"title": "<folder> source doc", "text": "<source URL>"}` so the recipe can
+  always be traced back (imports drop notes).
+- **Bulk-import discipline:** pilot one folder the user knows, verify every
+  recipe against its source, and only then run the full batch. Dedupe by
+  normalized name (alphanumeric-only compare), `--dry-run` first, keep a
+  per-file report, and use ≤4 parallel workers.
 
 ## Images and assets
 
