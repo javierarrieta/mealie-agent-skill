@@ -151,13 +151,21 @@ def norm_name(n):
     return re.sub(r'[^a-z0-9áéíóúüñçèéê]', '', n.lower().replace('-', ' ')).strip()
 
 def existing_names():
-    r = subprocess.run([MEALIE, 'get', '/api/recipes?perPage=1000'],
-                       capture_output=True, text=True, cwd=SKILL, timeout=120)
-    try:
-        d = json.loads(r.stdout)
-        return {norm_name(i['name']) for i in d.get('items', [])}
-    except Exception:
-        return set()
+    """Normalized names of all existing recipes, paginated (one request is never enough)."""
+    names, page = set(), 1
+    while True:
+        r = subprocess.run([MEALIE, 'get', f'/api/recipes?perPage=100&page={page}'],
+                           capture_output=True, text=True, cwd=SKILL, timeout=120)
+        try:
+            d = json.loads(r.stdout)
+        except Exception:
+            break
+        batch = d.get('items', [])
+        names.update(norm_name(i['name']) for i in batch)
+        if page >= d.get('total_pages', 1) or not batch:
+            break
+        page += 1
+    return names
 
 def post_one(i, e, r):
     pf = f'{WS}/tmp_payload_{i}.json'
