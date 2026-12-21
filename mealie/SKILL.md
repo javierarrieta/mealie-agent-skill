@@ -23,9 +23,12 @@ MEALIE_TIMEOUT=120                       # optional, seconds (default 120)
 ```
 
 `MEALIE_BASE_URL`, `MEALIE_API_TOKEN` and `MEALIE_API_KEY` are accepted as aliases.
-Environment variables win over the file across the whole alias group. Run the
-script from this skill directory (or by absolute path); the env file is read from
-the current working directory. Verify the token works:
+Environment variables win over the file across the whole alias group. The env
+file is resolved relative to the CURRENT WORKING DIRECTORY, not the script's
+location — always `cd` into this skill directory before invoking it (or set
+`MEALIE_ENV` to the file's absolute path); an absolute-path invocation from
+elsewhere silently misses the env file and exits with "no base URL configured".
+Verify the token works:
 
 ```sh
 scripts/mealie.sh check
@@ -64,6 +67,7 @@ Read only the file for the task at hand:
 | Search, fetch, create, patch, duplicate, delete recipes; import from URL / HTML / JSON-LD / AI | `references/recipes.md` |
 | Weekly meal plans: read a date range, create/update/delete entries, plan-a-week workflow | `references/mealplans.md` |
 | Shopping lists: create a list, add a recipe's ingredients, check items off | `references/shopping.md` |
+| Bulk-import from a shared document folder (public Drive, no OAuth): crawl, classify, parse, import, repair | `references/drive-import.md` |
 
 ## Safety rules
 

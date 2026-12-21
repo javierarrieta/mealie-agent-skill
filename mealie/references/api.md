@@ -18,11 +18,21 @@ header for you.
 `GET /api/households/self` returns the household the token's user belongs to
 (`HouseholdOut`: `id`, `name`, `slug`, …). It is the cheapest "does my token work" probe.
 
+**Web UI links** use `/g/<group-slug>/r/<recipe-slug>` (e.g.
+`https://meals.example.org/g/home/r/my-recipe`), not `/recipes/<slug>` — the
+latter 404s on v3.33.0. Get the group slug from `GET /api/households/<id>/groups`
+or the group's own record when sharing links with the user.
+
 ## Pagination
 
 List endpoints accept `page` and `perPage` (recipes default to 50; the generic
 pagination schema defaults to 10 — **always pass `perPage` explicitly** when you want
 more than a handful). Sort with `orderBy` + `orderDirection` (`asc`/`desc`).
+
+**Query params are camelCase; response keys are snake_case.** `?perPage=100` works,
+`?per_page=100` is *silently ignored* and you get the 50-item default back — the
+envelope echoes `per_page: 50`, so check it when a list looks suspiciously short.
+This asymmetry has bitten real bulk imports.
 
 Every list response has the same envelope:
 
@@ -39,6 +49,18 @@ Every list response has the same envelope:
 ```
 
 Work through `items`; use `total`/`total_pages` to decide whether to fetch more.
+Never trust one oversized `perPage` to cover a whole collection — loop until
+`page >= total_pages`:
+
+```python
+page, items = 1, []
+while True:
+    d = get(f'/api/recipes?perPage=100&page={page}')   # camelCase param!
+    items += d['items']
+    if page >= d['total_pages'] or not d['items']:
+        break
+    page += 1
+```
 
 ## Filtering
 
